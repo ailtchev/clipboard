@@ -11,3 +11,10 @@ test('a wide entry cannot widen the list or push the entry buttons out of view',
   assert.match(message, /\.entry-content \{[^}]*min-width: 0[^}]*overflow-x: auto/);
   assert.match(message, /\.entry-content\.is-clamped \{[^}]*overflow-x: auto; overflow-y: hidden/);
 });
+
+test('"Show less" floats while a long expanded entry is scrolled, and collapsing returns to the entry', () => {
+  assert.match(message, /class="expand-toggle" :class="\{ 'is-floating': expanded \}"/);
+  assert.match(message, /\.expand-toggle\.is-floating \{ position: sticky; bottom: 10px;/);
+  assert.match(message, /toggleExpanded\(\)/);
+  assert.match(message, /scrollIntoView\(\{ block: 'start'/);
+});

@@ -20,7 +20,7 @@
       </button>
     </div>
     <div ref="content" class="entry-content" :class="{ 'is-clamped': !expanded, 'has-more': overflowing && !expanded, 'is-empty': !safeMessage.trim() }" v-html="displayHtml"></div>
-    <button v-if="overflowing" class="expand-toggle" type="button" :aria-expanded="expanded" @click="expanded = !expanded">
+    <button v-if="overflowing" class="expand-toggle" :class="{ 'is-floating': expanded }" type="button" :aria-expanded="expanded" @click="toggleExpanded">
       <i :class="expanded ? 'bi bi-chevron-up' : 'bi bi-chevron-down'" aria-hidden="true"></i>
       {{ expanded ? 'Show less' : 'Show more' }}
     </button>
@@ -146,6 +146,17 @@ export default {
       }));
       return doc.body.innerHTML;
     },
+    toggleExpanded() {
+      this.expanded = !this.expanded;
+      if (this.expanded) return;
+      // Collapsing a long entry from far below its start: bring the entry back into view.
+      this.$nextTick(() => {
+        const scroller = this.$el.closest('.entries-scroll');
+        if (!scroller || this.$el.getBoundingClientRect().top >= scroller.getBoundingClientRect().top) return;
+        const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        this.$el.scrollIntoView({ block: 'start', behavior: reduceMotion ? 'auto' : 'smooth' });
+      });
+    },
     // Overflow can only be measured while clamped; once expanded keep the toggle visible.
     measure() {
       const content = this.$refs.content;
@@ -244,6 +255,11 @@ export default {
 .entry-card.is-mono .entry-content { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; font-size: 13px; line-height: 1.5; white-space: pre-wrap; tab-size: 4; }
 .expand-toggle { display: inline-flex; align-items: center; gap: 5px; margin-top: 8px; padding: 3px 10px; border: 1px solid var(--border); border-radius: 999px; color: var(--primary-dark); background: var(--surface-soft); font-size: 12px; font-weight: 700; cursor: pointer; }
 .expand-toggle:hover { color: #fff; background: var(--primary); border-color: var(--primary); }
+/* An expanded long entry: "Show less" floats at the bottom of the list while the entry is scrolled through,
+   and settles at the end of the entry once it is reached. */
+.expand-toggle.is-floating { position: sticky; bottom: 10px; z-index: 2; display: flex; width: fit-content; color: #fff; background: var(--primary); border-color: var(--primary); box-shadow: 0 6px 16px var(--shadow-medium); }
+.expand-toggle.is-floating:hover { background: var(--primary-dark); border-color: var(--primary-dark); }
+.entry-card { scroll-margin-top: 16px; }
 .pin-button:has(.bi-pin-angle-fill) { color: #fff; background: var(--primary); }
 .entry-content.is-empty { display: none; }
 .entry-content .link-tail { white-space: nowrap; }

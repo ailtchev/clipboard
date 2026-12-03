@@ -349,3 +349,31 @@ test('an entry with wide pasted content does not hide the buttons of any entry, 
     await request.delete(`/api/messages/${plain.id}`);
   }
 });
+
+test('"Show less" stays reachable while scrolling a long expanded entry, and collapsing returns to the entry', async ({ page, request }) => {
+  const marker = `long-${Date.now()}`;
+  const lines = Array.from({ length: 300 }, (_, index) => `line ${index + 1}: A:admin@pe1# show router interface detail`);
+  const entry = await (await request.post('/api/messages', { data: { text: `<p>${marker}</p>${lines.join('<br>')}` } })).json();
+  try {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.reload();
+    const card = page.locator('.entry-card', { hasText: marker });
+    await card.getByRole('button', { name: 'Show more' }).click();
+    const showLess = card.getByRole('button', { name: 'Show less' });
+    await expect(showLess).toBeVisible();
+
+    const scroller = page.locator('.entries-scroll');
+    await scroller.evaluate((element, offset) => { element.style.scrollBehavior = 'auto'; element.scrollTop = offset; },
+      await card.evaluate((element) => element.offsetTop + element.offsetHeight / 2));
+    await expect(showLess).toBeInViewport();
+    const [button, list] = await Promise.all([showLess.boundingBox(), scroller.boundingBox()]);
+    expect(button.y + button.height).toBeLessThanOrEqual(list.y + list.height);
+    expect(button.y + button.height).toBeGreaterThan(list.y + list.height - 60); // floating at the bottom of the list
+
+    await showLess.click();
+    await expect(card.getByRole('button', { name: 'Show more' })).toBeVisible();
+    await expect(card.locator('.entry-id')).toBeInViewport();
+  } finally {
+    await request.delete(`/api/messages/${entry.id}`);
+  }
+});
