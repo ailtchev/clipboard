@@ -480,7 +480,8 @@ h1 { color: var(--h1-color); font-size: 21px; font-weight: 750; letter-spacing: 
 .toast-close { display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 8px; color: var(--muted); background: transparent; cursor: pointer; }
 .toast-close:hover { color: #fff; background: var(--placeholder); }
 .entries-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 16px; scroll-behavior: smooth; scrollbar-color: var(--scrollbar-thumb) transparent; }
-.entries-list { display: grid; gap: 12px; }
+/* One column that never grows past the panel: a wide entry must not widen every card (and push their buttons out of view). */
+.entries-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .empty-state { height: 100%; min-height: 220px; display: grid; place-content: center; justify-items: center; padding: 24px; text-align: center; color: var(--muted); }
 .empty-illustration { display: grid; place-items: center; width: 68px; height: 68px; margin-bottom: 16px; border-radius: 22px; color: var(--primary-dark); background: linear-gradient(145deg, var(--primary-soft), var(--secondary-soft)); font-size: 30px; }
 .empty-state h3 { color: var(--text); font-size: 16px; font-weight: 730; }

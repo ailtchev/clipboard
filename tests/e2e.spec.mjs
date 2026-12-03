@@ -315,3 +315,37 @@ test('a valid selection larger than shared staging is saved as one entry', async
     await request.delete(`/api/messages/${id}`);
   }
 });
+
+test('an entry with wide pasted content does not hide the buttons of any entry, at any width', async ({ page, request }) => {
+  const marker = `wide-${Date.now()}`;
+  const wide = await (await request.post('/api/messages', {
+    data: { text: `<p>${marker} pasted from a mail</p><table style="width:1400px" border="1"><tr><td>Site</td><td>Status</td><td>Owner</td></tr></table><div style="width:1600px">fixed-width block</div>` },
+  })).json();
+  const plain = await (await request.post('/api/messages', { data: { text: `<p>${marker} plain entry</p>` } })).json();
+  try {
+    await page.reload();
+    await expect(page.locator('.entry-card', { hasText: marker })).toHaveCount(2);
+    // 1440 down to 900 CSS px wide is what browser zoom from about 100 % to 160 % does to the page.
+    for (const width of [1440, 1280, 1100, 900]) {
+      await page.setViewportSize({ width, height: 900 });
+      const layout = await page.evaluate((value) => {
+        const scroll = document.querySelector('.entries-scroll').getBoundingClientRect();
+        return [...document.querySelectorAll('.entry-card')].filter((card) => card.textContent.includes(value)).map((card) => ({
+          card: card.getBoundingClientRect().right,
+          actions: card.querySelector('.entry-actions').getBoundingClientRect().right,
+          scrollRight: scroll.right,
+        }));
+      }, marker);
+      for (const { card, actions, scrollRight } of layout) {
+        expect(card, `card inside the list at ${width}px`).toBeLessThanOrEqual(scrollRight);
+        expect(actions, `buttons visible at ${width}px`).toBeLessThanOrEqual(scrollRight);
+      }
+      const wideCard = page.locator('.entry-card', { hasText: 'pasted from a mail' });
+      await expect(wideCard.getByRole('button', { name: 'Delete entry' })).toBeInViewport();
+      expect(await wideCard.locator('.entry-content').evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
+    }
+  } finally {
+    await request.delete(`/api/messages/${wide.id}`);
+    await request.delete(`/api/messages/${plain.id}`);
+  }
+});
